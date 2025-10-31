@@ -1,0 +1,81 @@
+```html
+<style>
+  .table-container {
+    font-family: sans-serif;
+    display: flex;
+    justify-content: center;
+  }
+  .table {
+    border-collapse: collapse;
+    font-size: 1.2em;
+    text-align: center;
+  }
+  .table thead {
+    border-bottom: 2px solid black;
+  }
+  .table th,
+  .table td {
+    padding: 8px 15px;
+    vertical-align: middle;
+  }
+  .table th {
+    font-weight: bold;
+  }
+  .table {
+    border-top: 2px solid black;
+    border-bottom: 2px solid black;
+  }
+  .table th:nth-child(2),
+  .table td:nth-child(2) {
+    border-right: 1px solid black;
+  }
+  .highlight-row {
+    background-color: #f0f0f0;
+  }
+  .table b {
+    font-weight: bold;
+  }
+</style>
+<div class="table-container">
+  <table class="table">
+    <thead>
+      <tr>
+        <th colspan="2">Modules</th>
+        <th colspan="2">DOTA</th>
+      </tr>
+      <tr>
+        <th>PLA</th>
+        <th>PGDM</th>
+        <th>E2E</th>
+        <th>FCOS</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td></td>
+        <td></td>
+        <td>51.0</td>
+        <td>62.6</td>
+      </tr>
+      <tr>
+        <td>✓</td>
+        <td></td>
+        <td>56.6</td>
+        <td>64.6</td>
+      </tr>
+      <tr>
+        <td></td>
+        <td>✓</td>
+        <td>54.2</td>
+        <td>63.9</td>
+      </tr>
+      <tr class="highlight-row">
+        <td>✓</td>
+        <td>✓</td>
+        <td><b>59.6</b></td>
+        <td><b>66.1</b></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+```

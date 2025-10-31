@@ -1,0 +1,272 @@
+```html
+<style>
+  .table-container {
+    font-family: sans-serif;
+  }
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .table th,
+  .table td {
+    border: 1px solid #ccc;
+    padding: 6px 8px;
+    text-align: right;
+    vertical-align: middle;
+  }
+  .table thead th {
+    background-color: #f2f2f2;
+    font-weight: bold;
+    border-bottom: 2px solid black;
+    text-align: center;
+  }
+  .table th[scope="row"] {
+    text-align: left;
+  }
+  .table .section-header th {
+    text-align: left;
+    background-color: #e0e0e0;
+    font-weight: bold;
+    border-top: 2px solid black;
+    border-bottom: 2px solid black;
+  }
+  .table .highlight-row {
+    background-color: #f0f0f0;
+  }
+  .table b {
+    font-weight: bold;
+  }
+  .table u {
+    text-decoration: underline;
+    text-decoration-skip-ink: none;
+  }
+</style>
+<div class="table-container">
+  <table class="table">
+    <thead>
+      <tr>
+        <th scope="col">Methods</th>
+        <th scope="col">*</th>
+        <th scope="col">DOTA-v1.0</th>
+        <th scope="col">DOTA-v1.5</th>
+        <th scope="col">DOTA-v2.0</th>
+        <th scope="col">DIOR</th>
+        <th scope="col">STAR</th>
+        <th scope="col">RSAR</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="section-header">
+        <th colspan="8">▼ RBox-supervised OOD</th>
+      </tr>
+      <tr>
+        <th scope="row">RetinaNet (2017b)</th>
+        <td>✓</td>
+        <td>68.69</td>
+        <td>60.57</td>
+        <td>47.00</td>
+        <td>54.96</td>
+        <td>21.80</td>
+        <td>57.67</td>
+      </tr>
+      <tr>
+        <th scope="row">GWD (2021)</th>
+        <td>✓</td>
+        <td>71.66</td>
+        <td>63.27</td>
+        <td>48.87</td>
+        <td>57.60</td>
+        <td>25.30</td>
+        <td>57.80</td>
+      </tr>
+      <tr>
+        <th scope="row">FCOS (2019)</th>
+        <td>✓</td>
+        <td>72.44</td>
+        <td>64.53</td>
+        <td>51.77</td>
+        <td>59.83</td>
+        <td><b>28.10</b></td>
+        <td><b>66.66</b></td>
+      </tr>
+      <tr>
+        <th scope="row">S<sup>2</sup>A-Net (2022)</th>
+        <td>✓</td>
+        <td><b>75.81</b></td>
+        <td><b>66.53</b></td>
+        <td><b>52.39</b></td>
+        <td><b>61.41</b></td>
+        <td>27.30</td>
+        <td>66.47</td>
+      </tr>
+      <tr class="section-header">
+        <th colspan="8">▼ HBox-supervised OOD</th>
+      </tr>
+      <tr>
+        <th scope="row">Sun et al. (2021)</th>
+        <td>×</td>
+        <td>38.60</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <th scope="row">H2RBox (2023)</th>
+        <td>✓</td>
+        <td>70.05</td>
+        <td>61.70</td>
+        <td>48.68</td>
+        <td>57.80</td>
+        <td>17.20</td>
+        <td>49.92</td>
+      </tr>
+      <tr>
+        <th scope="row">H2RBox-v2 (2023)</th>
+        <td>✓</td>
+        <td>72.31</td>
+        <td>64.76</td>
+        <td>50.33</td>
+        <td>57.64</td>
+        <td><b>27.30</b></td>
+        <td><b>65.16</b></td>
+      </tr>
+      <tr>
+        <th scope="row">AFWS (2024)</th>
+        <td>✓</td>
+        <td><b>72.55</b></td>
+        <td><b>65.92</b></td>
+        <td><b>51.73</b></td>
+        <td><b>59.07</b></td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+      <tr class="section-header">
+        <th colspan="8">▼ Point-supervised OOD</th>
+      </tr>
+      <tr>
+        <th scope="row">P2RBox (2024)</th>
+        <td>×</td>
+        <td>59.04</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <th scope="row">PMHO (2024b)</th>
+        <td>×</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td><u>46.20</u></td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <th scope="row">PointOBB (2024)</th>
+        <td>×</td>
+        <td>30.08</td>
+        <td>10.66</td>
+        <td>5.53</td>
+        <td><u>37.31</u></td>
+        <td>9.19</td>
+        <td>13.80</td>
+      </tr>
+      <tr>
+        <th scope="row">Point2RBox+SK (2024)</th>
+        <td>✓</td>
+        <td>40.27</td>
+        <td>30.51</td>
+        <td>23.43</td>
+        <td>27.34</td>
+        <td>7.86</td>
+        <td>27.81</td>
+      </tr>
+      <tr>
+        <th scope="row">PointOBB-v2 (2025)</th>
+        <td>×</td>
+        <td>41.68</td>
+        <td>30.59</td>
+        <td>20.64</td>
+        <td>39.56</td>
+        <td>9.00</td>
+        <td>18.99</td>
+      </tr>
+      <tr>
+        <th scope="row">PMS-SAM-RSD (2025)</th>
+        <td>✓</td>
+        <td>46.00</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <th scope="row">PointOBB-v3 (2025b)</th>
+        <td>✓</td>
+        <td>41.20</td>
+        <td>31.25</td>
+        <td>22.82</td>
+        <td>37.60</td>
+        <td>11.31</td>
+        <td>15.84</td>
+      </tr>
+      <tr>
+        <th scope="row">PointOBB-v3 (2025b)</th>
+        <td>×</td>
+        <td>49.24</td>
+        <td>33.79</td>
+        <td>23.52</td>
+        <td>40.18</td>
+        <td>12.85</td>
+        <td>22.60</td>
+      </tr>
+      <tr>
+        <th scope="row">Point2RBox-v2 (2025a)</th>
+        <td>✓</td>
+        <td>51.00</td>
+        <td>39.45</td>
+        <td>27.11</td>
+        <td>34.70</td>
+        <td>7.80</td>
+        <td>28.60</td>
+      </tr>
+      <tr>
+        <th scope="row">Point2RBox-v2 (2025a)</th>
+        <td>×</td>
+        <td><u>62.61</u></td>
+        <td><u>54.06</u></td>
+        <td><u>38.79</u></td>
+        <td>44.45</td>
+        <td>14.20</td>
+        <td>30.90</td>
+      </tr>
+      <tr class="highlight-row">
+        <th scope="row">Point2RBox-v3 (ours)</th>
+        <td>✓</td>
+        <td><u>59.61</u></td>
+        <td><u>48.34</u></td>
+        <td><u>34.47</u></td>
+        <td>41.50</td>
+        <td><u>14.60</u></td>
+        <td><u>40.80</u></td>
+      </tr>
+      <tr class="highlight-row">
+        <th scope="row">Point2RBox-v3 (ours)</th>
+        <td>×</td>
+        <td><b>66.09</b></td>
+        <td><b>56.86</b></td>
+        <td><b>41.28</b></td>
+        <td><b>46.40</b></td>
+        <td><b>19.60</b></td>
+        <td><b>45.96</b></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+```

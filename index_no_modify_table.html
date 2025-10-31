@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="keywords" content="Oriented Object Detection, Point Supervision, Pseudo-Label">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>POINT2RBOX-V3: SELF-BOOTSTRAPPING FROM POINT ANNOTATIONS VIA INTEGRATED PSEUDO-LABEL REFINEMENT AND UTILIZATION</title>
+  <!-- Existing links and meta tags -->
+  <style>
+    * {
+        box-sizing: border-box; /* Include padding and borders in the width calculation */
+    }
+    body, html {
+        margin: 0;
+        padding: 0;
+        overflow-x: hidden; /* Prevents horizontal scrolling */
+    }
+    .section, .hero {
+    margin-bottom: 20px; /* Adds space between sections */
+    padding: 20px; /* Padding inside the sections */
+    background-color: #fff; /* White background for each section */
+    box-shadow: 0 0 10px #999; /* Shadow around the sections for a bounded appearance */
+    border-radius: 15px; /* Rounded corners */
+    width: 65%; /* Adjust width to match your layout needs */
+    margin: 25px auto; /* Centering the section with automatic horizontal margins */
+    }
+
+    @media (max-width: 768px) { /* Adjustments for tablets and smaller */
+        .section, .hero {
+            width: 95%; /* Wider sections on smaller screens */
+        }
+    }
+
+    .container {
+        width: 100%; /* Ensure the container takes full width */
+        max-width: 100%; /* Prevents the container from exceeding the width of its parent */
+        padding: 0; /* No padding inside the container to allow full-width sections */
+        margin: 0 auto; /* Center the container */
+    }
+
+    .footer {
+    padding: 40px 0; /* Adds vertical padding */
+    }
+    figure, .image, .image-caption {
+        width: 100%;
+        max-width: 100%; /* Prevents any element from exceeding the screen width */
+    }
+    .image-caption {
+        font-size: 3.5vw; /* Responsive font size appropriate for most devices */
+        padding: 10px;
+        text-align: center;
+        line-height: 1.2;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+    }
+    @media (max-width: 400px) {
+        .image-caption {
+            font-size: 5vw; /* Smaller font size for smaller devices */
+            padding: 5px;
+        }
+    }
+    .footer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 40px 0;
+    width: 100%;
+  }
+
+  .footer .container {
+      text-align: center;
+  }
+
+  .footer .columns {
+      justify-content: center;
+      text-align: center;
+  }
+
+  .footer .content, .footer .column {
+      text-align: center;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex: 1;
+  }
+  .image-caption {
+        font-size: 18px; /* Responsive font size appropriate for most devices */
+  }
+</style>
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <link rel="stylesheet" href="static/css/bulma.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+  <link rel="stylesheet" href="static/css/index.css">
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+  <!-- /* repeating here because some setting get run over */ -->
+  <style>
+  .image-caption {
+    font-size: calc(11.5px + 0.28vw); /* Ensures a minimum of 16px font size while still scaling with viewport width */
+  }
+  .table.is-hoverable tr:hover {
+        background-color: #ffffff ;
+    }
+  .table.is-hoverable tr:hover {
+      background-color: #f2f2f2 !important; /* Adding !important to test overriding issues */
+  }
+</style>
+</head>
+<body>
+ 
+
+<section class="hero space-background has-text-black">
+  <div class="hero-body space-background-overlay">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column has-text-centered">
+          <h1 class="title is-2 publication-title has-text-black">POINT2RBOX-V3: SELF-BOOTSTRAPPING FROM POINT ANNOTATIONS VIA INTEGRATED PSEUDO-LABEL REFINEMENT AND UTILIZATION</h1>
+          <div class="is-size-5 publication-authors">
+            <span class="author-block">Teng Zhang,</span>
+            <span class="author-block">Ziqian Fan,</span>
+            <span class="author-block">Mingxin Liu,</span>
+            <span class="author-block">Xin Zhang,</span>
+            <span class="author-block">Xudong Lu,</span>
+            <span class="author-block">Wentong Li,</span>
+            <span class="author-block">Yue Zhou,</span>
+            <span class="author-block">Yi Yu,</span>
+            <span class="author-block">Xiang Li,</span>
+            <span class="author-block">Junchi Yan,</span>
+            <span class="author-block">Xue Yang</span>
+        </div>
+
+          <div class="is-size-5 publication-authors">
+            <span class="author-block">Shanghai Jiao Tong University, South China University of Technology, Nankai University, The Chinese University of Hong Kong, Nanjing University of Aeronautics and Astronautics, East China Normal University, Ohio State University</span>
+            
+          </div>
+
+          <div class="column has-text-centered">
+            <div class="publication-links">
+              <!-- Links can be added here if provided -->
+            </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- # Overview -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-full-width">
+        <h2 class="title is-3">Overview</h2>
+        <div class="content has-text-justified">
+          <p>
+            In this paper, we introduce Point2RBox-v3, a new framework for Oriented Object Detection (OOD) that learns from simple point annotations. While point supervision is a cost-effective alternative to laborious rotated bounding box (RBox) labeling, existing methods suffer from two main issues: they don't make efficient use of the pseudo labels they generate, and the quality of these labels is often poor. Our work tackles these challenges head-on. We propose two core principles: <strong>Progressive Label Assignment (PLA)</strong>, which dynamically estimates instance sizes to assign ground truth points to the correct levels of a Feature Pyramid Network (FPN), and <strong>Prior-Guided Dynamic Mask Loss (PGDM-Loss)</strong>, which intelligently combines the Watershed algorithm and the Segment Anything Model (SAM) to generate higher-quality pseudo masks for supervision. As a result, Point2RBox-v3 achieves state-of-the-art performance, significantly improving detection accuracy, especially for objects with large scale variations or in sparse scenes.
+          </p>
+        </div>
+        <figure class="image" id="fig-overview">
+          <!-- width = 1830, height = 745 -->
+          <img src="assets/2509.26281v2-picture-1.png" alt="Visual comparisons and performance radar plot of Point2RBox-v3." style="width: 95%; margin: 0 auto; display: block;">
+          <figcaption class="center image-caption">
+            (Left) Visual comparisons with the state-of-the-art method Point2RBox-v2. The boxes detected by our method wrap the objects more tightly, with fewer missed detections. (Right) Radar plot comparing the performance of our method with 10 other state-of-the-art methods across 6 benchmark datasets. Methods with '(e)' in the legend indicate end-to-end version, while those without '(e)' represent two-stage version.
+          </figcaption>
+	  	</figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- # Methodology  -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-full-width">
+        <h2 class="title is-3">Methodology</h2>
+        <div class="content has-text-justified">
+          <p>
+            Our approach enhances the Point2RBox-v2 framework with two key innovations. The overall training pipeline is shown below.
+          </p>
+        </div>
+        <figure class="image" id="fig-pipeline">
+          <!-- width = 1765, height = 1143 -->
+          <img src="assets/2509.26281v2-picture-2.png" alt="The training pipeline of Point2RBox-v3." style="width: 90%; margin: 0 auto; display: block;">
+          <figcaption class="center image-caption">
+            The training pipeline of Point2RBox-v3. Progressive Label Assign utilizes scale info from pseudo label to dynamically assign gt point. Prior-Guided Dynamic Mask provides enhanced mask supervision information. L<sub>others</sub> are the loss functions inherited from Point2RBox-v2.
+          </figcaption>
+        </figure>
+        <div class="content has-text-justified">
+            <p>
+                First, we introduce <strong>Progressive Label Assignment (PLA)</strong> to effectively utilize the multi-scale architecture of FPNs, a feature largely untapped in previous point-supervised methods. Since points lack scale information, standard label assignment is not possible. PLA overcomes this by using pseudo labels to provide approximate scale. The process is progressive: in the early stages of training, we use fixed segmentation regions from the Watershed algorithm to assign points to FPN levels. As the network learns, we transition to using its own, more accurate, forward-predicted boxes to refine the assignments. This dynamic strategy guides ground truth points to their most suitable FPN levels over time, narrowing the gap with fully-supervised methods.
+            </p>
+        </div>
+        <figure class="image" id="fig-pla">
+            <!-- width = 1844, height = 866 -->
+            <img src="assets/2509.26281v2-picture-3.png" alt="The process of Progressive Label Assignment (PLA)." style="width: 95%; margin: 0 auto; display: block;">
+            <figcaption class="center image-caption">
+                The process of Progressive Label Assignment (PLA). As training progresses, the label assignment strategy evolves from using fixed Watershed regions to leveraging dynamic, network-generated dimensions, guiding ground truth points to more suitable FPN levels.
+            </figcaption>
+        </figure>
+        <div class="content has-text-justified">
+            <p>
+                Second, we propose the <strong>Prior-Guided Dynamic Mask Loss (PGDM-Loss)</strong> to improve the quality of pseudo labels used for supervision. The Watershed algorithm, used in Point2RBox-v2, works well in dense scenes but struggles with sparse object layouts. Conversely, the Segment Anything Model (SAM) is robust in sparse scenes but performs poorly and is computationally expensive in dense ones. PGDM-Loss combines the best of both worlds. It dynamically routes images to different processing branches based on instance density: dense scenes are handled by the efficient Watershed algorithm, while sparse scenes are processed by a lightweight MobileSAM. This hybrid approach ensures high-quality mask generation across all scenarios without a significant increase in training time.
+            </p>
+        </div>
+        <figure class="image" id="fig-pgdm">
+            <!-- width = 1639, height = 995 -->
+            <img src="assets/2509.26281v2-picture-4.png" alt="Comparison between Watershed and SAM masks." style="width: 85%; margin: 0 auto; display: block;">
+            <figcaption class="center image-caption">
+                Comparison between Watershed and SAM masks. SAM can produce significant over-segmentation in dense scenes (top-right), while Watershed is more reliable. Our PGDM-Loss leverages the strengths of both.
+            </figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- # Experimental Results -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-full-width">
+        <h2 class="title is-3">Experimental Results</h2>
+        <div class="content has-text-justified">
+          <p>
+            We evaluated Point2RBox-v3 on six challenging remote sensing benchmarks, including DOTA-v1.0/v1.5/v2.0, DIOR, STAR, and RSAR, where it consistently set new state-of-the-art records. 
+          </p>
+          <p>
+            On the widely-used DOTA-v1.0 dataset, our method achieves an AP50 of 66.09% in the two-stage setting, outperforming its predecessor Point2RBox-v2 (62.61%) by 3.48% and the SAM-based P2RBox (59.04%) by a remarkable 7.05%. In the end-to-end setting, we achieve 59.61% AP50, an 8.61% absolute improvement over the previous best. A class-wise analysis reveals that our method excels on challenging categories with large size and low density, such as Bridge (BR), Roundabout (RA), and Soccer-ball field (SBF), where prior methods often failed.
+          </p>
+        </div>
+        <div style="overflow-x: auto; text-align: center;">
+          <figure class="image" id="table-1" style="display: inline-block;">
+              <!-- width = 1976, height = 1404 -->
+              <img src="assets/2509.26281v2-table-1.png" alt="Detection performance on DOTA-v1.0.">
+              <figcaption class="center image-caption">
+                  Detection performance on DOTA-v1.0. Point2RBox-v3 achieves state-of-the-art results in both end-to-end (✓) and two-stage (×) settings, with significant gains in challenging categories.
+              </figcaption>
+          </figure>
+        </div>
+        <div class="content has-text-justified">
+            <p>
+                This superior performance extends to other datasets. On the more difficult DOTA-v1.5 and DOTA-v2.0, our method maintains a significant lead. On DIOR, which features sparse object distribution, we achieve 46.40% AP50. Furthermore, Point2RBox-v3 demonstrates its versatility by achieving competitive results on the fine-grained STAR dataset (19.60% AP50) and the SAR image dataset RSAR (45.96% AP50), proving its effectiveness across different data modalities.
+            </p>
+        </div>
+        <figure class="image" id="table-2">
+            <!-- width = 1678, height = 1197 -->
+            <img src="assets/2509.26281v2-table-2.png" alt="Performance comparison across six benchmark datasets." style="width: 95%; margin: 0 auto; display: block;">
+            <figcaption class="center image-caption">
+                Performance comparison across six benchmark datasets. Point2RBox-v3 consistently outperforms other state-of-the-art methods in both end-to-end (✓) and two-stage (×) tracks.
+            </figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- # Ablation Studies -->
+<section class="section">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered has-text-centered">
+        <div class="column is-full-width">
+          <h2 class="title is-3">Ablation Studies</h2>
+          <div class="content has-text-justified">
+            <p>
+                We conducted extensive ablation studies on the DOTA-v1.0 dataset to validate the contribution of each new component. The results confirm that both Progressive Label Assignment (PLA) and Prior-Guided Dynamic Mask Loss (PGDM-Loss) are crucial to the final performance. Adding PLA alone boosts the two-stage AP50 by 2.0%, while PGDM-Loss alone provides a 1.3% gain. When combined, their effects are largely complementary, leading to a total improvement of 3.5%.
+            </p>
+          </div>
+          <figure class="image" id="table-3-4">
+              <!-- width = 610, height = 416 -->
+              <img src="assets/2509.26281v2-table-3.png" alt="Ablation study results for PLA and PGDM-Loss modules." style="width: 50%; margin: 0 auto; display: block;">
+              <figcaption class="center image-caption">
+                Incremental addition of PLA and PGDM-Loss modules shows their orthogonal and significant contributions to the final performance.
+              </figcaption>
+          </figure>
+          <div class="content has-text-justified">
+              <p>
+                We also analyzed the key hyperparameters. For PLA, we found that a phased strategy—starting with Watershed-based assignments and switching to network predictions mid-training (at epoch 6)—yields the best results. Using only one strategy for the entire duration performed significantly worse.
+              </p>
+              <p>
+                For PGDM-Loss, we studied the instance count threshold (N<sub>thr</sub>) for defining a sparse scene. The model achieves optimal performance with a threshold of 4 and shows robustness to this value. Notably, forcing all images through the SAM branch (N<sub>thr</sub> = ∞) quadrupled training time and degraded performance, highlighting the importance of our hybrid approach.
+              </p>
+          </div>
+        </div>
+      </div>
+    </div>
+</section>
+
+<!-- # Partial Supervision Application -->
+<section class="section">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered has-text-centered">
+        <div class="column is-full-width">
+          <h2 class="title is-3">Partial Supervision Application</h2>
+          <div class="content has-text-justified">
+            <p>
+                To showcase the broader applicability of our contributions, we integrated our PLA and PGDM modules into a Partially Weakly Supervised Oriented Object Detection (PWOOD) framework. This setup involves training with a small fraction of point-labeled data and a large amount of completely unlabeled data. We conducted experiments on DOTA-v1.0 and DOTA-v1.5 with 10%, 20%, and 30% point-labeled data.
+            </p>
+            <p>
+                The results demonstrate that our method provides a substantial performance boost in this challenging, low-supervision setting. On DOTA-v1.0 with only 10% point labels, our modules improved the AP50 from 42.35% to 50.67%—an 8.32% absolute gain. This significant improvement was consistent across all supervision levels and on the more difficult DOTA-v1.5 dataset. This confirms that our approach for refining and utilizing pseudo labels is highly effective and can serve as a powerful, cost-effective solution for OOD when annotations are scarce.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+</section>
+
+
+<footer class="footer">
+  <div class="container">
+    <div class="columns is-centered">
+      <div class="column is-8">
+        <div class="content">
+          <p>
+            This website is licensed under a 
+            <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/">
+              Creative Commons Attribution-ShareAlike 4.0 International License.
+            </a> 
+            The website template is from the 
+            <a href="https://github.com/nerfies/nerfies.github.io">
+              Nerfies
+            </a> 
+            project page.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

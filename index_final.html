@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="keywords" content="Oriented Object Detection, Point Supervision, Pseudo-Label">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>POINT2RBOX-V3: SELF-BOOTSTRAPPING FROM POINT ANNOTATIONS VIA INTEGRATED PSEUDO-LABEL REFINEMENT AND UTILIZATION</title>
+  <!-- Existing links and meta tags -->
+  <style>
+    * {
+        box-sizing: border-box; /* Include padding and borders in the width calculation */
+    }
+    body, html {
+        margin: 0;
+        padding: 0;
+        overflow-x: hidden; /* Prevents horizontal scrolling */
+    }
+    .section, .hero {
+    margin-bottom: 20px; /* Adds space between sections */
+    padding: 20px; /* Padding inside the sections */
+    background-color: #fff; /* White background for each section */
+    box-shadow: 0 0 10px #999; /* Shadow around the sections for a bounded appearance */
+    border-radius: 15px; /* Rounded corners */
+    width: 65%; /* Adjust width to match your layout needs */
+    margin: 25px auto; /* Centering the section with automatic horizontal margins */
+    }
+
+    @media (max-width: 768px) { /* Adjustments for tablets and smaller */
+        .section, .hero {
+            width: 95%; /* Wider sections on smaller screens */
+        }
+    }
+
+    .container {
+        width: 100%; /* Ensure the container takes full width */
+        max-width: 100%; /* Prevents the container from exceeding the width of its parent */
+        padding: 0; /* No padding inside the container to allow full-width sections */
+        margin: 0 auto; /* Center the container */
+    }
+
+    .footer {
+    padding: 40px 0; /* Adds vertical padding */
+    }
+    figure, .image, .image-caption {
+        width: 100%;
+        max-width: 100%; /* Prevents any element from exceeding the screen width */
+    }
+    .image-caption {
+        font-size: 3.5vw; /* Responsive font size appropriate for most devices */
+        padding: 10px;
+        text-align: center;
+        line-height: 1.2;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+    }
+    @media (max-width: 400px) {
+        .image-caption {
+            font-size: 5vw; /* Smaller font size for smaller devices */
+            padding: 5px;
+        }
+    }
+    .footer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 40px 0;
+    width: 100%;
+  }
+
+  .footer .container {
+      text-align: center;
+  }
+
+  .footer .columns {
+      justify-content: center;
+      text-align: center;
+  }
+
+  .footer .content, .footer .column {
+      text-align: center;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex: 1;
+  }
+  .image-caption {
+        font-size: 18px; /* Responsive font size appropriate for most devices */
+  }
+</style>
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <link rel="stylesheet" href="static/css/bulma.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+  <link rel="stylesheet" href="static/css/index.css">
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+  <!-- /* repeating here because some setting get run over */ -->
+  <style>
+  .image-caption {
+    font-size: calc(11.5px + 0.28vw); /* Ensures a minimum of 16px font size while still scaling with viewport width */
+  }
+  .table.is-hoverable tr:hover {
+        background-color: #ffffff ;
+    }
+  .table.is-hoverable tr:hover {
+      background-color: #f2f2f2 !important; /* Adding !important to test overriding issues */
+  }
+</style>
+<style>
+    .table-wrapper {
+        overflow-x: auto;
+        margin: 24px auto;
+        padding: 1px;
+    }
+    .integrated-table {
+        width: auto;
+        margin-left: auto;
+        margin-right: auto;
+        border-collapse: collapse;
+        font-size: 14px;
+        color: #333333;
+        table-layout: auto;
+        white-space: normal;
+        word-wrap: break-word;
+    }
+    .integrated-table th, .integrated-table td {
+        border: 1px solid #DEE2E6;
+        padding: 8px 12px;
+        text-align: center;
+        vertical-align: middle;
+    }
+    .integrated-table thead th {
+        background-color: #F1F3F5;
+        color: #212529;
+        font-weight: 600;
+        border-bottom: 2px solid #DEE2E6;
+    }
+    .integrated-table tbody th {
+        text-align: left;
+        font-weight: bold;
+    }
+    .integrated-table tbody tr:nth-of-type(odd) {
+        background-color: #F8F9FA;
+    }
+    .integrated-table tbody tr:nth-of-type(even) {
+        background-color: #FFFFFF;
+    }
+    .integrated-table tbody tr:hover {
+        background-color: #E9ECEF;
+        transition: background-color 0.2s ease-in-out;
+    }
+    .integrated-table .section-header th {
+        background-color: #e9ecef;
+        color: #212529;
+        text-align: left;
+        font-weight: bold;
+        border-top: 2px solid #adb5bd;
+        border-bottom: 2px solid #adb5bd;
+    }
+    .integrated-table .highlight-row {
+        background-color: #d1e7dd;
+    }
+    .integrated-table .highlight-row:hover {
+        background-color: #badbcc;
+    }
+    .integrated-table b { font-weight: bold; }
+    .integrated-table u { text-decoration: underline; }
+</style>
+</head>
+<body>
+ 
+
+<section class="hero space-background has-text-black">
+  <div class="hero-body space-background-overlay">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column has-text-centered">
+          <h1 class="title is-2 publication-title has-text-black">POINT2RBOX-V3: SELF-BOOTSTRAPPING FROM POINT ANNOTATIONS VIA INTEGRATED PSEUDO-LABEL REFINEMENT AND UTILIZATION</h1>
+          <div class="is-size-5 publication-authors">
+            <span class="author-block">Teng Zhang,</span>
+            <span class="author-block">Ziqian Fan,</span>
+            <span class="author-block">Mingxin Liu,</span>
+            <span class="author-block">Xin Zhang,</span>
+            <span class="author-block">Xudong Lu,</span>
+            <span class="author-block">Wentong Li,</span>
+            <span class="author-block">Yue Zhou,</span>
+            <span class="author-block">Yi Yu,</span>
+            <span class="author-block">Xiang Li,</span>
+            <span class="author-block">Junchi Yan,</span>
+            <span class="author-block">Xue Yang</span>
+        </div>
+
+          <div class="is-size-5 publication-authors">
+            <span class="author-block">Shanghai Jiao Tong University, South China University of Technology, Nankai University, The Chinese University of Hong Kong, Nanjing University of Aeronautics and Astronautics, East China Normal University, Ohio State University</span>
+            
+          </div>
+
+          <div class="column has-text-centered">
+            <div class="publication-links">
+              <!-- Links can be added here if provided -->
+            </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- # Overview -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-full-width">
+        <h2 class="title is-3">Overview</h2>
+        <div class="content has-text-justified">
+          <p>
+            In this paper, we introduce Point2RBox-v3, a new framework for Oriented Object Detection (OOD) that learns from simple point annotations. While point supervision is a cost-effective alternative to laborious rotated bounding box (RBox) labeling, existing methods suffer from two main issues: they don't make efficient use of the pseudo labels they generate, and the quality of these labels is often poor. Our work tackles these challenges head-on. We propose two core principles: <strong>Progressive Label Assignment (PLA)</strong>, which dynamically estimates instance sizes to assign ground truth points to the correct levels of a Feature Pyramid Network (FPN), and <strong>Prior-Guided Dynamic Mask Loss (PGDM-Loss)</strong>, which intelligently combines the Watershed algorithm and the Segment Anything Model (SAM) to generate higher-quality pseudo masks for supervision. As a result, Point2RBox-v3 achieves state-of-the-art performance, significantly improving detection accuracy, especially for objects with large scale variations or in sparse scenes.
+          </p>
+        </div>
+        <figure class="image" id="fig-overview">
+          <!-- width = 1830, height = 745 -->
+          <img src="assets/2509.26281v2-picture-1.png" alt="Visual comparisons and performance radar plot of Point2RBox-v3." style="width: 95%; margin: 0 auto; display: block;">
+          <figcaption class="center image-caption">
+            (Left) Visual comparisons with the state-of-the-art method Point2RBox-v2. The boxes detected by our method wrap the objects more tightly, with fewer missed detections. (Right) Radar plot comparing the performance of our method with 10 other state-of-the-art methods across 6 benchmark datasets. Methods with '(e)' in the legend indicate end-to-end version, while those without '(e)' represent two-stage version.
+          </figcaption>
+	  	</figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- # Methodology  -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-full-width">
+        <h2 class="title is-3">Methodology</h2>
+        <div class="content has-text-justified">
+          <p>
+            Our approach enhances the Point2RBox-v2 framework with two key innovations. The overall training pipeline is shown below.
+          </p>
+        </div>
+        <figure class="image" id="fig-pipeline">
+          <!-- width = 1765, height = 1143 -->
+          <img src="assets/2509.26281v2-picture-2.png" alt="The training pipeline of Point2RBox-v3." style="width: 90%; margin: 0 auto; display: block;">
+          <figcaption class="center image-caption">
+            The training pipeline of Point2RBox-v3. Progressive Label Assign utilizes scale info from pseudo label to dynamically assign gt point. Prior-Guided Dynamic Mask provides enhanced mask supervision information. L<sub>others</sub> are the loss functions inherited from Point2RBox-v2.
+          </figcaption>
+        </figure>
+        <div class="content has-text-justified">
+            <p>
+                First, we introduce <strong>Progressive Label Assignment (PLA)</strong> to effectively utilize the multi-scale architecture of FPNs, a feature largely untapped in previous point-supervised methods. Since points lack scale information, standard label assignment is not possible. PLA overcomes this by using pseudo labels to provide approximate scale. The process is progressive: in the early stages of training, we use fixed segmentation regions from the Watershed algorithm to assign points to FPN levels. As the network learns, we transition to using its own, more accurate, forward-predicted boxes to refine the assignments. This dynamic strategy guides ground truth points to their most suitable FPN levels over time, narrowing the gap with fully-supervised methods.
+            </p>
+        </div>
+        <figure class="image" id="fig-pla">
+            <!-- width = 1844, height = 866 -->
+            <img src="assets/2509.26281v2-picture-3.png" alt="The process of Progressive Label Assignment (PLA)." style="width: 95%; margin: 0 auto; display: block;">
+            <figcaption class="center image-caption">
+                The process of Progressive Label Assignment (PLA). As training progresses, the label assignment strategy evolves from using fixed Watershed regions to leveraging dynamic, network-generated dimensions, guiding ground truth points to more suitable FPN levels.
+            </figcaption>
+        </figure>
+        <div class="content has-text-justified">
+            <p>
+                Second, we propose the <strong>Prior-Guided Dynamic Mask Loss (PGDM-Loss)</strong> to improve the quality of pseudo labels used for supervision. The Watershed algorithm, used in Point2RBox-v2, works well in dense scenes but struggles with sparse object layouts. Conversely, the Segment Anything Model (SAM) is robust in sparse scenes but performs poorly and is computationally expensive in dense ones. PGDM-Loss combines the best of both worlds. It dynamically routes images to different processing branches based on instance density: dense scenes are handled by the efficient Watershed algorithm, while sparse scenes are processed by a lightweight MobileSAM. This hybrid approach ensures high-quality mask generation across all scenarios without a significant increase in training time.
+            </p>
+        </div>
+        <figure class="image" id="fig-pgdm">
+            <!-- width = 1639, height = 995 -->
+            <img src="assets/2509.26281v2-picture-4.png" alt="Comparison between Watershed and SAM masks." style="width: 85%; margin: 0 auto; display: block;">
+            <figcaption class="center image-caption">
+                Comparison between Watershed and SAM masks. SAM can produce significant over-segmentation in dense scenes (top-right), while Watershed is more reliable. Our PGDM-Loss leverages the strengths of both.
+            </figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- # Experimental Results -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-full-width">
+        <h2 class="title is-3">Experimental Results</h2>
+        <div class="content has-text-justified">
+          <p>
+            We evaluated Point2RBox-v3 on six challenging remote sensing benchmarks, including DOTA-v1.0/v1.5/v2.0, DIOR, STAR, and RSAR, where it consistently set new state-of-the-art records. 
+          </p>
+          <p>
+            On the widely-used DOTA-v1.0 dataset, our method achieves an AP50 of 66.09% in the two-stage setting, outperforming its predecessor Point2RBox-v2 (62.61%) by 3.48% and the SAM-based P2RBox (59.04%) by a remarkable 7.05%. In the end-to-end setting, we achieve 59.61% AP50, an 8.61% absolute improvement over the previous best. A class-wise analysis reveals that our method excels on challenging categories with large size and low density, such as Bridge (BR), Roundabout (RA), and Soccer-ball field (SBF), where prior methods often failed.
+          </p>
+        </div>
+        <div style="overflow-x: auto; text-align: center;">
+          <figure class="image" id="table-1" style="display: inline-block;">
+              <div class="table-wrapper">
+  <table class="integrated-table">
+    <thead>
+      <tr>
+        <th scope="col">Methods</th>
+        <th scope="col">*</th>
+        <th scope="col">PL</th>
+        <th scope="col">BD</th>
+        <th scope="col">BR</th>
+        <th scope="col">GTF</th>
+        <th scope="col">SV</th>
+        <th scope="col">LV</th>
+        <th scope="col">SH</th>
+        <th scope="col">TC</th>
+        <th scope="col">BC</th>
+        <th scope="col">ST</th>
+        <th scope="col">SBF</th>
+        <th scope="col">RA</th>
+        <th scope="col">HA</th>
+        <th scope="col">SP</th>
+        <th scope="col">HC</th>
+        <th scope="col">AP<sub>50</sub></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="section-header">
+        <th colspan="18">▼ RBox-supervised OOD</th>
+      </tr>
+      <tr>
+        <th scope="row">RepPoints (2019)</th>
+        <td>✓</td>
+        <td>86.7</td>
+        <td>81.1</td>
+        <td>41.6</td>
+        <td>62.0</td>
+        <td>76.2</td>
+        <td>56.3</td>
+        <td>75.7</td>
+        <td>90.7</td>
+        <td>80.8</td>
+        <td>85.3</td>
+        <td>63.3</td>
+        <td>66.6</td>
+        <td>59.1</td>
+        <td>67.6</td>
+        <td>33.7</td>
+        <td>68.45</td>
+      </tr>
+      <tr>
+        <th scope="row">RetinaNet (2017b)</th>
+        <td>✓</td>
+        <td>88.2</td>
+        <td>77.0</td>
+        <td>45.0</td>
+        <td>69.4</td>
+        <td>71.5</td>
+        <td>59.0</td>
+        <td>74.5</td>
+        <td>90.8</td>
+        <td>84.9</td>
+        <td>79.3</td>
+        <td>57.3</td>
+        <td>64.7</td>
+        <td>62.7</td>
+        <td>66.5</td>
+        <td>39.6</td>
+        <td>68.69</td>
+      </tr>
+      <tr>
+        <th scope="row">GWD (2021)</th>
+        <td>✓</td>
+        <td>89.3</td>
+        <td>75.4</td>
+        <td>47.8</td>
+        <td>61.9</td>
+        <td>79.5</td>
+        <td>73.8</td>
+        <td>86.1</td>
+        <td>90.9</td>
+        <td>84.5</td>
+        <td>79.4</td>
+        <td>55.9</td>
+        <td>59.7</td>
+        <td>63.2</td>
+        <td>71.0</td>
+        <td>45.4</td>
+        <td>71.66</td>
+      </tr>
+      <tr>
+        <th scope="row">FCOS (2019)</th>
+        <td>✓</td>
+        <td>89.1</td>
+        <td>76.9</td>
+        <td>50.1</td>
+        <td>63.2</td>
+        <td>79.8</td>
+        <td>79.8</td>
+        <td>87.1</td>
+        <td>90.4</td>
+        <td>80.8</td>
+        <td>84.6</td>
+        <td>59.7</td>
+        <td>66.3</td>
+        <td>65.8</td>
+        <td>71.3</td>
+        <td>41.7</td>
+        <td>72.44</td>
+      </tr>
+      <tr>
+        <th scope="row">S<sup>2</sup>A-Net (2022)</th>
+        <td>✓</td>
+        <td>89.2</td>
+        <td>83.0</td>
+        <td>52.5</td>
+        <td>74.6</td>
+        <td>78.8</td>
+        <td>79.2</td>
+        <td>87.5</td>
+        <td>90.9</td>
+        <td>84.9</td>
+        <td>84.8</td>
+        <td>61.9</td>
+        <td>68.0</td>
+        <td>70.7</td>
+        <td>71.4</td>
+        <td>59.8</td>
+        <td><b>75.81</b></td>
+      </tr>
+      <tr class="section-header">
+        <th colspan="18">▼ HBox-supervised OOD</th>
+      </tr>
+      <tr>
+        <th scope="row">Sun et al. (2021)</th>
+        <td>×</td>
+        <td>51.5</td>
+        <td>38.7</td>
+        <td>16.1</td>
+        <td>36.8</td>
+        <td>29.8</td>
+        <td>19.2</td>
+        <td>23.4</td>
+        <td>83.9</td>
+        <td>50.6</td>
+        <td>80.0</td>
+        <td>18.9</td>
+        <td>50.2</td>
+        <td>25.6</td>
+        <td>28.7</td>
+        <td>25.5</td>
+        <td>38.60</td>
+      </tr>
+      <tr>
+        <th scope="row">BoxInst-RBox (2021)</th>
+        <td>×</td>
+        <td>68.4</td>
+        <td>40.8</td>
+        <td>33.1</td>
+        <td>32.3</td>
+        <td>46.9</td>
+        <td>55.4</td>
+        <td>56.6</td>
+        <td>79.5</td>
+        <td>66.8</td>
+        <td>82.1</td>
+        <td>41.2</td>
+        <td>52.8</td>
+        <td>52.8</td>
+        <td>65.0</td>
+        <td>30.0</td>
+        <td>53.59</td>
+      </tr>
+      <tr>
+        <th scope="row">H2RBox (2023)</th>
+        <td>✓</td>
+        <td>88.5</td>
+        <td>73.5</td>
+        <td>40.8</td>
+        <td>56.9</td>
+        <td>77.5</td>
+        <td>65.4</td>
+        <td>77.9</td>
+        <td>90.9</td>
+        <td>83.2</td>
+        <td>85.3</td>
+        <td>55.3</td>
+        <td>62.9</td>
+        <td>52.4</td>
+        <td>63.6</td>
+        <td>43.3</td>
+        <td>67.82</td>
+      </tr>
+      <tr>
+        <th scope="row">EIE-Det (2024)</th>
+        <td>✓</td>
+        <td>87.7</td>
+        <td>70.2</td>
+        <td>41.5</td>
+        <td>60.5</td>
+        <td>80.7</td>
+        <td>76.3</td>
+        <td>86.3</td>
+        <td>90.9</td>
+        <td>82.6</td>
+        <td>84.7</td>
+        <td>53.1</td>
+        <td>64.5</td>
+        <td>58.1</td>
+        <td>70.4</td>
+        <td>43.8</td>
+        <td>70.10</td>
+      </tr>
+      <tr>
+        <th scope="row">H2RBox-v2 (2023)</th>
+        <td>✓</td>
+        <td>89.0</td>
+        <td>74.4</td>
+        <td>50.0</td>
+        <td>60.5</td>
+        <td>79.8</td>
+        <td>75.3</td>
+        <td>86.9</td>
+        <td>90.9</td>
+        <td>85.1</td>
+        <td>85.0</td>
+        <td>59.2</td>
+        <td>63.2</td>
+        <td>65.2</td>
+        <td>70.5</td>
+        <td>49.7</td>
+        <td><b><u>72.31</u></b></td>
+      </tr>
+      <tr class="section-header">
+        <th colspan="18">▼ Point-supervised OOD</th>
+      </tr>
+      <tr>
+        <th scope="row">Point2Mask-RBox (2023)</th>
+        <td>×</td>
+        <td>4.0</td>
+        <td>23.1</td>
+        <td>3.8</td>
+        <td>1.3</td>
+        <td>15.1</td>
+        <td>1.0</td>
+        <td>3.3</td>
+        <td>19.0</td>
+        <td>1.0</td>
+        <td>29.1</td>
+        <td>0.0</td>
+        <td>9.5</td>
+        <td>7.4</td>
+        <td>21.1</td>
+        <td>7.1</td>
+        <td>9.72</td>
+      </tr>
+      <tr>
+        <th scope="row">P2BNet+H2RBox (2023)</th>
+        <td>×</td>
+        <td>24.7</td>
+        <td>35.9</td>
+        <td>7.1</td>
+        <td>27.9</td>
+        <td>3.3</td>
+        <td>12.1</td>
+        <td>17.5</td>
+        <td>17.5</td>
+        <td>0.8</td>
+        <td>34.0</td>
+        <td>6.3</td>
+        <td>49.6</td>
+        <td>11.6</td>
+        <td>27.2</td>
+        <td>18.8</td>
+        <td>19.63</td>
+      </tr>
+      <tr>
+        <th scope="row">P2BNet+H2RBox-v2 (2023)</th>
+        <td>×</td>
+        <td>11.0</td>
+        <td>44.8</td>
+        <td>14.9</td>
+        <td>15.4</td>
+        <td>36.8</td>
+        <td>16.7</td>
+        <td>27.8</td>
+        <td>12.1</td>
+        <td>1.8</td>
+        <td>31.2</td>
+        <td>3.4</td>
+        <td>50.6</td>
+        <td>12.6</td>
+        <td>36.7</td>
+        <td>12.5</td>
+        <td>21.87</td>
+      </tr>
+      <tr>
+        <th scope="row">P2RBox (2024)</th>
+        <td>×</td>
+        <td>87.8</td>
+        <td>65.7</td>
+        <td>15.0</td>
+        <td><b>60.7</b></td>
+        <td>73.0</td>
+        <td>71.7</td>
+        <td>78.9</td>
+        <td>81.5</td>
+        <td>44.5</td>
+        <td>81.2</td>
+        <td>41.2</td>
+        <td>39.3</td>
+        <td>45.5</td>
+        <td>57.5</td>
+        <td>41.2</td>
+        <td>59.04</td>
+      </tr>
+      <tr>
+        <th scope="row">PointOBB (2024)</th>
+        <td>×</td>
+        <td>26.1</td>
+        <td>65.7</td>
+        <td>9.1</td>
+        <td><u>59.4</u></td>
+        <td>65.8</td>
+        <td>34.9</td>
+        <td>29.8</td>
+        <td>0.5</td>
+        <td>2.3</td>
+        <td>16.7</td>
+        <td>0.6</td>
+        <td>49.0</td>
+        <td>21.8</td>
+        <td>41.0</td>
+        <td>36.7</td>
+        <td>30.08</td>
+      </tr>
+      <tr>
+        <th scope="row">Point2RBox (2024)</th>
+        <td>✓</td>
+        <td>62.9</td>
+        <td>64.3</td>
+        <td>14.4</td>
+        <td>35.0</td>
+        <td>28.2</td>
+        <td>38.9</td>
+        <td>33.3</td>
+        <td>25.2</td>
+        <td>2.2</td>
+        <td>44.5</td>
+        <td>3.4</td>
+        <td>48.1</td>
+        <td>25.9</td>
+        <td>45.0</td>
+        <td>22.6</td>
+        <td>34.07</td>
+      </tr>
+      <tr>
+        <th scope="row">Point2RBox+SK (2024)</th>
+        <td>✓</td>
+        <td>53.3</td>
+        <td>63.9</td>
+        <td>3.7</td>
+        <td>50.9</td>
+        <td>40.0</td>
+        <td>39.2</td>
+        <td>45.7</td>
+        <td>76.7</td>
+        <td>10.5</td>
+        <td>56.1</td>
+        <td>5.4</td>
+        <td>49.5</td>
+        <td>24.2</td>
+        <td>51.2</td>
+        <td>33.8</td>
+        <td>40.27</td>
+      </tr>
+      <tr>
+        <th scope="row">Point2RBox+SK (2024)</th>
+        <td>×</td>
+        <td>66.4</td>
+        <td>59.5</td>
+        <td>5.2</td>
+        <td>52.6</td>
+        <td>54.1</td>
+        <td>53.9</td>
+        <td>57.3</td>
+        <td><b>90.8</b></td>
+        <td>3.2</td>
+        <td>57.8</td>
+        <td>6.1</td>
+        <td>47.4</td>
+        <td>22.9</td>
+        <td>55.7</td>
+        <td>40.5</td>
+        <td>44.90</td>
+      </tr>
+      <tr>
+        <th scope="row">PointOBB-v2 (2025)</th>
+        <td>×</td>
+        <td>64.5</td>
+        <td>27.8</td>
+        <td>1.9</td>
+        <td>36.2</td>
+        <td>58.8</td>
+        <td>47.2</td>
+        <td>53.4</td>
+        <td><u>90.5</u></td>
+        <td>62.2</td>
+        <td>45.3</td>
+        <td>12.1</td>
+        <td>41.7</td>
+        <td>8.1</td>
+        <td>43.7</td>
+        <td>32.0</td>
+        <td>41.68</td>
+      </tr>
+      <tr>
+        <th scope="row">PMS-SAM-RSD (2025)</th>
+        <td>✓</td>
+        <td>69.0</td>
+        <td>39.5</td>
+        <td>6.7</td>
+        <td>44.8</td>
+        <td>64.7</td>
+        <td>71.9</td>
+        <td>79.6</td>
+        <td>79.8</td>
+        <td>2.7</td>
+        <td>60.0</td>
+        <td>12.1</td>
+        <td>32.6</td>
+        <td>39.6</td>
+        <td>44.8</td>
+        <td>42.5</td>
+        <td>46.00</td>
+      </tr>
+      <tr>
+        <th scope="row">PointOBB-v3 (2025b)</th>
+        <td>✓</td>
+        <td>30.9</td>
+        <td>39.4</td>
+        <td>13.5</td>
+        <td>22.7</td>
+        <td>61.2</td>
+        <td>7.0</td>
+        <td>43.1</td>
+        <td>62.4</td>
+        <td>59.8</td>
+        <td>47.3</td>
+        <td>2.7</td>
+        <td>45.1</td>
+        <td>16.8</td>
+        <td>55.2</td>
+        <td>11.4</td>
+        <td>41.29</td>
+      </tr>
+      <tr>
+        <th scope="row">PointOBB-v3 (2025b)</th>
+        <td>×</td>
+        <td>52.9</td>
+        <td>54.4</td>
+        <td>21.3</td>
+        <td>52.7</td>
+        <td>65.6</td>
+        <td>44.9</td>
+        <td>67.8</td>
+        <td>87.2</td>
+        <td>26.7</td>
+        <td>73.4</td>
+        <td>32.6</td>
+        <td><u>53.3</u></td>
+        <td>39.0</td>
+        <td>56.4</td>
+        <td>10.2</td>
+        <td>49.24</td>
+      </tr>
+      <tr>
+        <th scope="row">Point2RBox-v2 (2025a)</th>
+        <td>✓</td>
+        <td>78.4</td>
+        <td>52.7</td>
+        <td>8.3</td>
+        <td>40.9</td>
+        <td>71.0</td>
+        <td>60.5</td>
+        <td>74.7</td>
+        <td>88.7</td>
+        <td>65.5</td>
+        <td>72.1</td>
+        <td>24.4</td>
+        <td>26.1</td>
+        <td>30.1</td>
+        <td>50.7</td>
+        <td>21.0</td>
+        <td>51.00</td>
+      </tr>
+      <tr>
+        <th scope="row">Point2RBox-v2 (2025a)</th>
+        <td>×</td>
+        <td>88.0</td>
+        <td><b>72.6</b></td>
+        <td>8.0</td>
+        <td>46.2</td>
+        <td><b>79.6</b></td>
+        <td>76.3</td>
+        <td>86.9</td>
+        <td>89.1</td>
+        <td><b>79.7</b></td>
+        <td>82.9</td>
+        <td>26.2</td>
+        <td>45.3</td>
+        <td>45.8</td>
+        <td><b>66.3</b></td>
+        <td>46.3</td>
+        <td><b>62.61</b></td>
+      </tr>
+      <tr class="highlight-row">
+        <th scope="row">Point2RBox-v2+PLA (ours)</th>
+        <td>✓</td>
+        <td>82.3</td>
+        <td>47.8</td>
+        <td>23.2</td>
+        <td>36.0</td>
+        <td>77.9</td>
+        <td>75.5</td>
+        <td>86.6</td>
+        <td>85.3</td>
+        <td>72.0</td>
+        <td>76.5</td>
+        <td>28.0</td>
+        <td>33.4</td>
+        <td>39.4</td>
+        <td>52.7</td>
+        <td>31.7</td>
+        <td>56.55</td>
+      </tr>
+      <tr class="highlight-row">
+        <th scope="row">Point2RBox-v2+PLA (ours)</th>
+        <td>×</td>
+        <td><u>88.3</u></td>
+        <td>71.5</td>
+        <td>26.3</td>
+        <td>45.9</td>
+        <td>78.8</td>
+        <td><u>76.9</u></td>
+        <td><u>87.5</u></td>
+        <td>86.9</td>
+        <td>74.6</td>
+        <td><u>83.1</u></td>
+        <td><u>47.7</u></td>
+        <td>45.2</td>
+        <td><u>49.0</u></td>
+        <td><u>60.7</u></td>
+        <td><u>46.7</u></td>
+        <td><u>64.61</u></td>
+      </tr>
+      <tr class="highlight-row">
+        <th scope="row">Point2RBox-v2+PLA+CS (ours)</th>
+        <td>✓</td>
+        <td>84.6</td>
+        <td>51.5</td>
+        <td>25.4</td>
+        <td>37.2</td>
+        <td>78.7</td>
+        <td>75.3</td>
+        <td>86.5</td>
+        <td>86.4</td>
+        <td><u>75.8</u></td>
+        <td>74.9</td>
+        <td>31.3</td>
+        <td>33.6</td>
+        <td>40.2</td>
+        <td>54.5</td>
+        <td>34.2</td>
+        <td>58.00</td>
+      </tr>
+      <tr class="highlight-row">
+        <th scope="row">Point2RBox-v3 (ours)</th>
+        <td>✓</td>
+        <td>86.5</td>
+        <td>53.4</td>
+        <td><u>35.7</u></td>
+        <td>37.5</td>
+        <td>78.8</td>
+        <td>75.3</td>
+        <td>86.3</td>
+        <td>86.6</td>
+        <td>66.0</td>
+        <td>80.2</td>
+        <td>29.7</td>
+        <td>49.9</td>
+        <td>36.7</td>
+        <td>59.1</td>
+        <td>32.5</td>
+        <td>59.61</td>
+      </tr>
+      <tr class="highlight-row">
+        <th scope="row">Point2RBox-v3 (ours)</th>
+        <td>×</td>
+        <td><b><u>89.0</u></b></td>
+        <td><b><u>72.5</u></b></td>
+        <td><b><u>41.6</u></b></td>
+        <td>45.1</td>
+        <td>79.4</td>
+        <td><b><u>76.4</u></b></td>
+        <td><b><u>87.7</u></b></td>
+        <td>85.1</td>
+        <td>75.7</td>
+        <td><b><u>84.8</u></b></td>
+        <td>44.4</td>
+        <td><b><u>55.4</u></b></td>
+        <td>45.7</td>
+        <td>59.8</td>
+        <td><b><u>48.8</u></b></td>
+        <td><b><u>66.09</u></b></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+              <figcaption class="center image-caption">
+                  Detection performance on DOTA-v1.0. Point2RBox-v3 achieves state-of-the-art results in both end-to-end (✓) and two-stage (×) settings, with significant gains in challenging categories.
+              </figcaption>
+          </figure>
+        </div>
+        <div class="content has-text-justified">
+            <p>
+                This superior performance extends to other datasets. On the more difficult DOTA-v1.5 and DOTA-v2.0, our method maintains a significant lead. On DIOR, which features sparse object distribution, we achieve 46.40% AP50. Furthermore, Point2RBox-v3 demonstrates its versatility by achieving competitive results on the fine-grained STAR dataset (19.60% AP50) and the SAR image dataset RSAR (45.96% AP50), proving its effectiveness across different data modalities.
+            </p>
+        </div>
+        <figure class="image" id="table-2">
+            <div class="table-wrapper">
+  <table class="integrated-table">
+    <thead>
+      <tr>
+        <th scope="col">Methods</th>
+        <th scope="col">*</th>
+        <th scope="col">DOTA-v1.0</th>
+        <th scope="col">DOTA-v1.5</th>
+        <th scope="col">DOTA-v2.0</th>
+        <th scope="col">DIOR</th>
+        <th scope="col">STAR</th>
+        <th scope="col">RSAR</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="section-header">
+        <th colspan="8">▼ RBox-supervised OOD</th>
+      </tr>
+      <tr>
+        <th scope="row">RetinaNet (2017b)</th>
+        <td>✓</td>
+        <td>68.69</td>
+        <td>60.57</td>
+        <td>47.00</td>
+        <td>54.96</td>
+        <td>21.80</td>
+        <td>57.67</td>
+      </tr>
+      <tr>
+        <th scope="row">GWD (2021)</th>
+        <td>✓</td>
+        <td>71.66</td>
+        <td>63.27</td>
+        <td>48.87</td>
+        <td>57.60</td>
+        <td>25.30</td>
+        <td>57.80</td>
+      </tr>
+      <tr>
+        <th scope="row">FCOS (2019)</th>
+        <td>✓</td>
+        <td>72.44</td>
+        <td>64.53</td>
+        <td>51.77</td>
+        <td>59.83</td>
+        <td><b>28.10</b></td>
+        <td><b>66.66</b></td>
+      </tr>
+      <tr>
+        <th scope="row">S<sup>2</sup>A-Net (2022)</th>
+        <td>✓</td>
+        <td><b>75.81</b></td>
+        <td><b>66.53</b></td>
+        <td><b>52.39</b></td>
+        <td><b>61.41</b></td>
+        <td>27.30</td>
+        <td>66.47</td>
+      </tr>
+      <tr class="section-header">
+        <th colspan="8">▼ HBox-supervised OOD</th>
+      </tr>
+      <tr>
+        <th scope="row">Sun et al. (2021)</th>
+        <td>×</td>
+        <td>38.60</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <th scope="row">H2RBox (2023)</th>
+        <td>✓</td>
+        <td>70.05</td>
+        <td>61.70</td>
+        <td>48.68</td>
+        <td>57.80</td>
+        <td>17.20</td>
+        <td>49.92</td>
+      </tr>
+      <tr>
+        <th scope="row">H2RBox-v2 (2023)</th>
+        <td>✓</td>
+        <td>72.31</td>
+        <td>64.76</td>
+        <td>50.33</td>
+        <td>57.64</td>
+        <td><b>27.30</b></td>
+        <td><b>65.16</b></td>
+      </tr>
+      <tr>
+        <th scope="row">AFWS (2024)</th>
+        <td>✓</td>
+        <td><b>72.55</b></td>
+        <td><b>65.92</b></td>
+        <td><b>51.73</b></td>
+        <td><b>59.07</b></td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+      <tr class="section-header">
+        <th colspan="8">▼ Point-supervised OOD</th>
+      </tr>
+      <tr>
+        <th scope="row">P2RBox (2024)</th>
+        <td>×</td>
+        <td>59.04</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <th scope="row">PMHO (2024b)</th>
+        <td>×</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td><u>46.20</u></td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <th scope="row">PointOBB (2024)</th>
+        <td>×</td>
+        <td>30.08</td>
+        <td>10.66</td>
+        <td>5.53</td>
+        <td><u>37.31</u></td>
+        <td>9.19</td>
+        <td>13.80</td>
+      </tr>
+      <tr>
+        <th scope="row">Point2RBox+SK (2024)</th>
+        <td>✓</td>
+        <td>40.27</td>
+        <td>30.51</td>
+        <td>23.43</td>
+        <td>27.34</td>
+        <td>7.86</td>
+        <td>27.81</td>
+      </tr>
+      <tr>
+        <th scope="row">PointOBB-v2 (2025)</th>
+        <td>×</td>
+        <td>41.68</td>
+        <td>30.59</td>
+        <td>20.64</td>
+        <td>39.56</td>
+        <td>9.00</td>
+        <td>18.99</td>
+      </tr>
+      <tr>
+        <th scope="row">PMS-SAM-RSD (2025)</th>
+        <td>✓</td>
+        <td>46.00</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <th scope="row">PointOBB-v3 (2025b)</th>
+        <td>✓</td>
+        <td>41.20</td>
+        <td>31.25</td>
+        <td>22.82</td>
+        <td>37.60</td>
+        <td>11.31</td>
+        <td>15.84</td>
+      </tr>
+      <tr>
+        <th scope="row">PointOBB-v3 (2025b)</th>
+        <td>×</td>
+        <td>49.24</td>
+        <td>33.79</td>
+        <td>23.52</td>
+        <td>40.18</td>
+        <td>12.85</td>
+        <td>22.60</td>
+      </tr>
+      <tr>
+        <th scope="row">Point2RBox-v2 (2025a)</th>
+        <td>✓</td>
+        <td>51.00</td>
+        <td>39.45</td>
+        <td>27.11</td>
+        <td>34.70</td>
+        <td>7.80</td>
+        <td>28.60</td>
+      </tr>
+      <tr>
+        <th scope="row">Point2RBox-v2 (2025a)</th>
+        <td>×</td>
+        <td><u>62.61</u></td>
+        <td><u>54.06</u></td>
+        <td><u>38.79</u></td>
+        <td>44.45</td>
+        <td>14.20</td>
+        <td>30.90</td>
+      </tr>
+      <tr class="highlight-row">
+        <th scope="row">Point2RBox-v3 (ours)</th>
+        <td>✓</td>
+        <td><u>59.61</u></td>
+        <td><u>48.34</u></td>
+        <td><u>34.47</u></td>
+        <td>41.50</td>
+        <td><u>14.60</u></td>
+        <td><u>40.80</u></td>
+      </tr>
+      <tr class="highlight-row">
+        <th scope="row">Point2RBox-v3 (ours)</th>
+        <td>×</td>
+        <td><b>66.09</b></td>
+        <td><b>56.86</b></td>
+        <td><b>41.28</b></td>
+        <td><b>46.40</b></td>
+        <td><b>19.60</b></td>
+        <td><b>45.96</b></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+            <figcaption class="center image-caption">
+                Performance comparison across six benchmark datasets. Point2RBox-v3 consistently outperforms other state-of-the-art methods in both end-to-end (✓) and two-stage (×) tracks.
+            </figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- # Ablation Studies -->
+<section class="section">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered has-text-centered">
+        <div class="column is-full-width">
+          <h2 class="title is-3">Ablation Studies</h2>
+          <div class="content has-text-justified">
+            <p>
+                We conducted extensive ablation studies on the DOTA-v1.0 dataset to validate the contribution of each new component. The results confirm that both Progressive Label Assignment (PLA) and Prior-Guided Dynamic Mask Loss (PGDM-Loss) are crucial to the final performance. Adding PLA alone boosts the two-stage AP50 by 2.0%, while PGDM-Loss alone provides a 1.3% gain. When combined, their effects are largely complementary, leading to a total improvement of 3.5%.
+            </p>
+          </div>
+          <figure class="image" id="table-3-4">
+              <div class="table-wrapper">
+  <table class="integrated-table">
+    <thead>
+      <tr>
+        <th colspan="2">Modules</th>
+        <th colspan="2">DOTA</th>
+      </tr>
+      <tr>
+        <th>PLA</th>
+        <th>PGDM</th>
+        <th>E2E</th>
+        <th>FCOS</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td></td>
+        <td></td>
+        <td>51.0</td>
+        <td>62.6</td>
+      </tr>
+      <tr>
+        <td>✓</td>
+        <td></td>
+        <td>56.6</td>
+        <td>64.6</td>
+      </tr>
+      <tr>
+        <td></td>
+        <td>✓</td>
+        <td>54.2</td>
+        <td>63.9</td>
+      </tr>
+      <tr class="highlight-row">
+        <td>✓</td>
+        <td>✓</td>
+        <td><b>59.6</b></td>
+        <td><b>66.1</b></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+              <figcaption class="center image-caption">
+                Incremental addition of PLA and PGDM-Loss modules shows their orthogonal and significant contributions to the final performance.
+              </figcaption>
+          </figure>
+          <div class="content has-text-justified">
+              <p>
+                We also analyzed the key hyperparameters. For PLA, we found that a phased strategy—starting with Watershed-based assignments and switching to network predictions mid-training (at epoch 6)—yields the best results. Using only one strategy for the entire duration performed significantly worse.
+              </p>
+              <p>
+                For PGDM-Loss, we studied the instance count threshold (N<sub>thr</sub>) for defining a sparse scene. The model achieves optimal performance with a threshold of 4 and shows robustness to this value. Notably, forcing all images through the SAM branch (N<sub>thr</sub> = ∞) quadrupled training time and degraded performance, highlighting the importance of our hybrid approach.
+              </p>
+          </div>
+        </div>
+      </div>
+    </div>
+</section>
+
+<!-- # Partial Supervision Application -->
+<section class="section">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered has-text-centered">
+        <div class="column is-full-width">
+          <h2 class="title is-3">Partial Supervision Application</h2>
+          <div class="content has-text-justified">
+            <p>
+                To showcase the broader applicability of our contributions, we integrated our PLA and PGDM modules into a Partially Weakly Supervised Oriented Object Detection (PWOOD) framework. This setup involves training with a small fraction of point-labeled data and a large amount of completely unlabeled data. We conducted experiments on DOTA-v1.0 and DOTA-v1.5 with 10%, 20%, and 30% point-labeled data.
+            </p>
+            <p>
+                The results demonstrate that our method provides a substantial performance boost in this challenging, low-supervision setting. On DOTA-v1.0 with only 10% point labels, our modules improved the AP50 from 42.35% to 50.67%—an 8.32% absolute gain. This significant improvement was consistent across all supervision levels and on the more difficult DOTA-v1.5 dataset. This confirms that our approach for refining and utilizing pseudo labels is highly effective and can serve as a powerful, cost-effective solution for OOD when annotations are scarce.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+</section>
+
+
+<footer class="footer">
+  <div class="container">
+    <div class="columns is-centered">
+      <div class="column is-8">
+        <div class="content">
+          <p>
+            This website is licensed under a 
+            <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/">
+              Creative Commons Attribution-ShareAlike 4.0 International License.
+            </a> 
+            The website template is from the 
+            <a href="https://github.com/nerfies/nerfies.github.io">
+              Nerfies
+            </a> 
+            project page.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
